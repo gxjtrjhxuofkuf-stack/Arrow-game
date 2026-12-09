@@ -7,22 +7,34 @@ class SoundAndHapticsEngine {
   private musicTimer: number | null = null;
   private musicStep = 0;
 
-  // Soft warm C-major pentatonic frequencies for optional ambient background loop
-  private readonly musicNotes = [261.63, 293.66, 329.63, 392.0, 440.0, 392.0, 329.63, 293.66];
+  // A gentle, original ambient-piano-style loop in C major.
+  private readonly chords = [
+    [261.63, 329.63, 392.00], // C
+    [220.00, 261.63, 329.63], // Am
+    [174.61, 220.00, 261.63], // F
+    [196.00, 246.94, 293.66], // G
+  ];
 
   configure(opts: { sound: boolean; music: boolean; haptics: boolean }): void {
     this.soundEnabled = opts.sound;
-    this.musicEnabled = opts.music;
     this.hapticsEnabled = opts.haptics;
+    this.musicEnabled = opts.music;
+
+    // If the player turns music on after the first interaction, resume audio.
+    if (this.musicEnabled && !this.paused) {
+      this.unlock();
+    }
     this.syncMusicLoop();
   }
 
   unlock(): void {
     if (typeof window === 'undefined') return;
+
     if (!this.ctx) {
       const AudioCtx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+
       if (AudioCtx) {
         try {
           this.ctx = new AudioCtx();
@@ -31,19 +43,21 @@ class SoundAndHapticsEngine {
         }
       }
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
+
+    if (this.ctx?.state === 'suspended') {
+      void this.ctx.resume().then(() => this.syncMusicLoop()).catch(() => {});
     }
     this.syncMusicLoop();
   }
 
   setPaused(isPaused: boolean): void {
     this.paused = isPaused;
+
     if (this.ctx) {
       if (isPaused && this.ctx.state === 'running') {
-        this.ctx.suspend().catch(() => {});
+        void this.ctx.suspend().catch(() => {});
       } else if (!isPaused && this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
+        void this.ctx.resume().catch(() => {});
       }
     }
     this.syncMusicLoop();
@@ -51,36 +65,68 @@ class SoundAndHapticsEngine {
 
   private syncMusicLoop(): void {
     if (typeof window === 'undefined') return;
-    const shouldPlay = this.musicEnabled && !this.paused && this.ctx !== null;
+
+    const shouldPlay =
+      this.musicEnabled &&
+      !this.paused &&
+      this.ctx !== null &&
+      this.ctx.state === 'running';
+
     if (shouldPlay && this.musicTimer === null) {
-      this.musicTimer = window.setInterval(() => {
-        this.playMusicNote();
-      }, 950);
+      // Start immediately, then continue the gentle loop.
+      this.playMusicPhrase();
+      this.musicTimer = window.setInterval(() => this.playMusicPhrase(), 2400);
     } else if (!shouldPlay && this.musicTimer !== null) {
       window.clearInterval(this.musicTimer);
       this.musicTimer = null;
     }
   }
 
-  private playMusicNote(): void {
+  private playMusicPhrase(): void {
     if (!this.ctx || !this.musicEnabled || this.paused || this.ctx.state !== 'running') return;
-    const now = this.ctx.currentTime;
-    const freq = this.musicNotes[this.musicStep % this.musicNotes.length];
+
+    const ctx = this.ctx;
+    const now = ctx.currentTime + 0.03;
+    const chord = this.chords[Math.floor(this.musicStep / 2) % this.chords.length];
+    const highNotes = [chord[0] * 2, chord[1] * 2, chord[2] * 2, chord[1] * 2];
+    const note = highNotes[this.musicStep % highNotes.length];
     this.musicStep += 1;
 
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now);
+    // Quiet sustained chord pad.
+    chord.forEach((frequency, index) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
 
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.025, now + 0.08);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(frequency, now);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(900, now);
 
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.88);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.012, now + 0.35);
+      gain.gain.setValueAtTime(0.010, now + 1.45);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.15);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + index * 0.025);
+      osc.stop(now + 2.2);
+    });
+
+    // Soft piano-like pluck on top of the chord.
+    const pluck = ctx.createOscillator();
+    const pluckGain = ctx.createGain();
+    pluck.type = 'triangle';
+    pluck.frequency.setValueAtTime(note, now + 0.12);
+    pluckGain.gain.setValueAtTime(0.0001, now + 0.12);
+    pluckGain.gain.linearRampToValueAtTime(0.035, now + 0.16);
+    pluckGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
+    pluck.connect(pluckGain);
+    pluckGain.connect(ctx.destination);
+    pluck.start(now + 0.12);
+    pluck.stop(now + 1.4);
   }
 
   private playTone(
@@ -92,6 +138,7 @@ class SoundAndHapticsEngine {
     delaySec = 0,
   ): void {
     if (!this.soundEnabled || this.paused || !this.ctx || this.ctx.state !== 'running') return;
+
     const start = this.ctx.currentTime + delaySec;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -118,7 +165,7 @@ class SoundAndHapticsEngine {
       try {
         navigator.vibrate(pattern);
       } catch {
-        // Ignore unsupported environments
+        // Ignore unsupported environments.
       }
     }
   }
@@ -146,7 +193,7 @@ class SoundAndHapticsEngine {
 
   playHint(): void {
     this.unlock();
-    this.playTone(587.33, 587.33, 0.09, 'sine', 0.09, 0);
+    this.playTone(587.33, 587.33, 0.09, 'sine', 0.09);
     this.playTone(880, 880, 0.15, 'sine', 0.09, 0.08);
     this.vibrate(12);
   }
@@ -159,8 +206,7 @@ class SoundAndHapticsEngine {
 
   playWin(): void {
     this.unlock();
-    const notes = [523.25, 659.25, 783.99, 1046.5];
-    notes.forEach((n, i) => {
+    [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
       this.playTone(n, n, 0.22, 'triangle', 0.11, i * 0.085);
     });
     this.vibrate([18, 40, 28]);
@@ -168,8 +214,7 @@ class SoundAndHapticsEngine {
 
   playLose(): void {
     this.unlock();
-    const notes = [349.23, 311.13, 261.63];
-    notes.forEach((n, i) => {
+    [349.23, 311.13, 261.63].forEach((n, i) => {
       this.playTone(n, n * 0.96, 0.2, 'sine', 0.1, i * 0.12);
     });
     this.vibrate([30, 45, 30]);
@@ -177,3 +222,4 @@ class SoundAndHapticsEngine {
 }
 
 export const soundEngine = new SoundAndHapticsEngine();
+      
