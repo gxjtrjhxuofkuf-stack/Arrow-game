@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Arrow Escape — Local Config Admin Dashboard</title>
+    <style>
+      :root {
+        --bg: #F7F4EE;
+        --surface: #FFFFFF;
+        --subtle: #EFEAE0;
+        --border: #E3DCCE;
+        --ink: #132347;
+        --muted: #64748B;
+        --blue: #2563EB;
+        --blue-dark: #1D4ED8;
+        --green: #059669;
+        --red: #DC2626;
+        --amber: #D97706;
+      }
+
+      *, *::before, *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+        line-height: 1.5;
+      }
+
+      .page {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 24px 20px 64px;
+      }
+
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 24px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .brand-mark {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: var(--ink);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 900;
+        letter-spacing: -0.02em;
+      }
+
+      .subtitle {
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .actions-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      button, .file-btn {
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        min-height: 44px;
+        padding: 0 16px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--ink);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+      }
+
+      button:hover, .file-btn:hover {
+        background: var(--subtle);
+      }
+
+      button:active {
+        transform: scale(0.98);
+      }
+
+      button.primary {
+        background: var(--blue);
+        border-color: var(--blue);
+        color: #FFFFFF;
+      }
+
+      button.primary:hover {
+        background: var(--blue-dark);
+      }
+
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .notice {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 14px 18px;
+        margin-bottom: 24px;
+        font-size: 13px;
+        color: #334155;
+      }
+
+      .notice strong {
+        color: var(--ink);
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 14px;
+        margin-bottom: 24px;
+      }
+
+      .stat-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 16px 18px;
+      }
+
+      .stat-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      .stat-value {
+        font-size: 24px;
+        font-weight: 900;
+        margin-top: 4px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .layout-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+
+      @media (min-width: 860px) {
+        .layout-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 22px;
+      }
+
+      .card.full {
+        grid-column: 1 / -1;
+      }
+
+      .card h2 {
+        margin: 0 0 4px;
+        font-size: 17px;
+        font-weight: 800;
+      }
+
+      .card-desc {
+        margin: 0 0 18px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .field {
+        margin-bottom: 16px;
+      }
+
+      .field:last-child {
+        margin-bottom: 0;
+      }
+
+      .field label {
+        display: block;
+        font-size: 13px;
+        font-weight: 700;
+        margin-bottom: 6px;
+      }
+
+      .field input[type="text"],
+      .field input[type="number"],
+      .field select {
+        width: 100%;
+        min-height: 44px;
+        padding: 0 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: #FCFBF8;
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .field input:focus, .field select:focus {
+        outline: 2px solid var(--blue);
+        outline-offset: 1px;
+        background: #FFFFFF;
+      }
+
+      .hint-text {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+
+      .error-text {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--red);
+        margin-top: 4px;
+      }
+
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: #FCFBF8;
+        border: 1px solid var(--border);
+        margin-bottom: 16px;
+      }
+
+      .toggle-row input[type="checkbox"] {
+        width: 22px;
+        height: 22px;
+        accent-color: var(--blue);
+        cursor: pointer;
+      }
+
+      .level-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+      }
+
+      .filter-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .filter-tab {
+        min-height: 36px;
+        padding: 0 12px;
+        font-size: 12px;
+        border-radius: 10px;
+      }
+
+      .filter-tab.active {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: #FFFFFF;
+      }
+
+      .level-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+        gap: 8px;
+        max-height: 320px;
+        overflow-y: auto;
+        padding: 2px;
+      }
+
+      .level-tile {
+        border: 1px solid var(--border);
+        background: #FFFFFF;
+        border-radius: 12px;
+        padding: 10px 8px;
+        text-align: center;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        min-height: 66px;
+      }
+
+      .level-tile:hover {
+        border-color: var(--blue);
+      }
+
+      .level-tile.disabled-lvl {
+        background: #FEF2F2;
+        border-color: #FECACA;
+        color: #991B1B;
+      }
+
+      .lvl-num {
+        font-size: 15px;
+        font-weight: 900;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .lvl-tier {
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .lvl-state {
+        font-size: 10px;
+        font-weight: 800;
+        color: var(--green);
+      }
+
+      .level-tile.disabled-lvl .lvl-state {
+        color: var(--red);
+      }
+
+      pre.json-preview {
+        margin: 0;
+        background: #0F172A;
+        color: #E2E8F0;
+        padding: 16px;
+        border-radius: 14px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 13px;
+        overflow-x: auto;
+      }
+
+      .diff-list {
+        margin: 0 0 14px;
+        padding-left: 18px;
+        font-size: 13px;
+        color: #334155;
+      }
+
+      .status-banner {
+        display: none;
+        padding: 12px 16px;
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 700;
+        margin-bottom: 18px;
+      }
+
+      .status-banner.show {
+        display: block;
+      }
+
+      .status-banner.ok {
+        background: #ECFDF5;
+        border: 1px solid #A7F3D0;
+        color: #065F46;
+      }
+
+      .status-banner.err {
+        background: #FEF2F2;
+        border: 1px solid #FECACA;
+        color: #991B1B;
+      }
+
+      .steps-list {
+        margin: 10px 0 0;
+        padding-left: 20px;
+        font-size: 13px;
+        color: #334155;
+      }
+
+      .steps-list li {
+        margin-bottom: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 36 36" fill="none">
+              <path d="M8 28V14H24" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M19 8L28 14L19 20" stroke="#60A5FA" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div>
+            <h1>Arrow Escape — Admin Dashboard</h1>
+            <div class="subtitle">Local Config Editor for Static GitHub Pages (No Live Database)</div>
+          </div>
+        </div>
+
+        <div class="actions-bar">
+          <label class="file-btn">
+            Import config.json
+            <input type="file" id="importFile" accept=".json,application/json" hidden />
+          </label>
+          <button type="button" id="restoreBtn">Restore Defaults</button>
+          <button type="button" id="previewBtn">Preview Changes</button>
+          <button type="button" id="downloadBtn" class="primary">Download config.json</button>
+        </div>
+      </header>
+
+      <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+      <div class="notice"><strong>Live Analytics:</strong> <a href="/live-admin.html">Open the Live Admin Dashboard</a> (requires Supabase setup; see ANALYTICS_README.txt).</div>
+      <div class="notice">
+        <strong>Local Static Config Editor:</strong> GitHub Pages is static and cannot securely save changes directly online. Edit your settings below, click <strong>Download config.json</strong>, and upload/replace <code>config.json</code> in your GitHub website repository to publish changes. No tokens, passwords, or secrets are stored in this page.
+      </div>
+
+      <!-- OVERVIEW -->
+      <section aria-label="Overview" class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Game Name</div>
+          <div class="stat-value" id="ovGameName">Arrow Escape</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Config Version</div>
+          <div class="stat-value" id="ovConfigVersion">1.0.0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Active Levels</div>
+          <div class="stat-value" id="ovActiveLevels">100 / 100</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Ads Status</div>
+          <div class="stat-value" id="ovAdsStatus">Enabled</div>
+        </div>
+      </section>
+
+      <div class="layout-grid">
+        <!-- AD CONTROLS -->
+        <section class="card" aria-labelledby="adControlsHeading">
+          <h2 id="adControlsHeading">Ad Controls</h2>
+          <p class="card-desc">Controls AdMob banner, interstitial cadence, and rewarded ad visibility via GameBridge.</p>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Ads Enabled</strong>
+              <div class="hint-text">Turn OFF to disable all ads and switch rewards to coins only.</div>
+            </div>
+            <input type="checkbox" id="adsEnabled" aria-label="Ads Enabled" />
+          </div>
+
+          <div class="field">
+            <label for="interstitialEvery">Interstitial Frequency (every N completed levels)</label>
+            <input type="number" id="interstitialEvery" min="1" max="20" step="1" />
+            <div class="error-text" id="err-interstitialEvery"></div>
+          </div>
+
+          <div class="field">
+            <label for="interstitialMinGapSec">Minimum Gap Between Interstitials (seconds)</label>
+            <input type="number" id="interstitialMinGapSec" min="15" max="600" step="5" />
+            <div class="error-text" id="err-interstitialMinGapSec"></div>
+          </div>
+
+          <div class="field">
+            <label for="firstInterstitialLevel">First Eligible Interstitial Level</label>
+            <input type="number" id="firstInterstitialLevel" min="1" max="50" step="1" />
+            <div class="error-text" id="err-firstInterstitialLevel"></div>
+          </div>
+        </section>
+
+        <!-- GAME SETTINGS -->
+        <section class="card" aria-labelledby="gameSettingsHeading">
+          <h2 id="gameSettingsHeading">Game Settings</h2>
+          <p class="card-desc">Tune player lives, daily challenge availability, and coin economy.</p>
+
+          <div class="field">
+            <label for="gameName">Game Name</label>
+            <input type="text" id="gameName" maxlength="40" />
+            <div class="error-text" id="err-gameName"></div>
+          </div>
+
+          <div class="field">
+            <label for="configVersion">Config Version</label>
+            <input type="text" id="configVersion" maxlength="20" />
+            <div class="error-text" id="err-configVersion"></div>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Daily Challenge Enabled</strong>
+              <div class="hint-text">Show or hide the daily date-seeded puzzle mode on Home.</div>
+            </div>
+            <input type="checkbox" id="dailyChallengeEnabled" aria-label="Daily Challenge Enabled" />
+          </div>
+
+          <div class="field">
+            <label for="startingLives">Starting Lives per Level (1–5)</label>
+            <input type="number" id="startingLives" min="1" max="5" step="1" />
+            <div class="error-text" id="err-startingLives"></div>
+          </div>
+
+          <div class="layout-grid" style="gap: 12px;">
+            <div class="field" style="margin-bottom: 0;">
+              <label for="hintCoinCost">Hint Cost (coins)</label>
+              <input type="number" id="hintCoinCost" min="0" max="500" step="5" />
+              <div class="error-text" id="err-hintCoinCost"></div>
+            </div>
+            <div class="field" style="margin-bottom: 0;">
+              <label for="undoCoinCost">Undo Cost (coins)</label>
+              <input type="number" id="undoCoinCost" min="0" max="500" step="5" />
+              <div class="error-text" id="err-undoCoinCost"></div>
+            </div>
+          </div>
+
+          <div class="field" style="margin-top: 12px;">
+            <label for="reviveCoinCost">Continue / Revive Cost (coins)</label>
+            <input type="number" id="reviveCoinCost" min="0" max="500" step="5" />
+            <div class="error-text" id="err-reviveCoinCost"></div>
+          </div>
+        </section>
+
+        <!-- LEVEL MANAGER -->
+        <section class="card full" aria-labelledby="levelManagerHeading">
+          <h2 id="levelManagerHeading">Level Manager</h2>
+          <p class="card-desc">Inspect all 100 levels by ID and difficulty. Click any level to enable or disable it in config.json.</p>
+
+          <div class="level-controls">
+            <div class="filter-tabs" role="tablist" aria-label="Filter levels by difficulty">
+              <button type="button" class="filter-tab active" data-tier="All">All (100)</button>
+              <button type="button" class="filter-tab" data-tier="Tutorial">Tutorial (1–5)</button>
+              <button type="button" class="filter-tab" data-tier="Easy">Easy (6–25)</button>
+              <button type="button" class="filter-tab" data-tier="Normal">Normal (26–55)</button>
+              <button type="button" class="filter-tab" data-tier="Hard">Hard (56–85)</button>
+              <button type="button" class="filter-tab" data-tier="Expert">Expert (86–100)</button>
+            </div>
+            <input
+              type="text"
+              id="levelSearch"
+              placeholder="Search level ID (e.g. 24)"
+              aria-label="Search level ID"
+              style="min-height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 13px; width: 200px;"
+            />
+          </div>
+
+          <div id="levelGrid" class="level-grid"></div>
+        </section>
+
+        <!-- PREVIEW & PUBLISH GUIDE -->
+        <section class="card full" id="previewSection" aria-labelledby="previewHeading">
+          <h2 id="previewHeading">Preview Changes &amp; Export Schema</h2>
+          <p class="card-desc">Live JSON payload synchronized with Arrow Escape&apos;s exact config schema.</p>
+          <ul id="diffList" class="diff-list"></ul>
+          <pre id="jsonPreview" class="json-preview"></pre>
+
+          <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border);">
+            <strong>How to publish changes:</strong>
+            <ol class="steps-list">
+              <li>Click <strong>Download config.json</strong> above to save the validated file to your computer.</li>
+              <li>Open your <code>USERNAME.github.io</code> repository on GitHub and upload/replace the existing <code>config.json</code> file.</li>
+              <li>Commit the change, wait 1–2 minutes for GitHub Pages to update, then restart the Android app to load the new settings.</li>
+            </ol>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        const DEFAULTS = {
+          gameName: 'Arrow Escape',
+          configVersion: '1.0.0',
+          totalLevels: 100,
+          adsEnabled: true,
+          interstitialEvery: 3,
+          interstitialMinGapSec: 90,
+          firstInterstitialLevel: 3,
+          dailyChallengeEnabled: true,
+          hintCoinCost: 25,
+          undoCoinCost: 15,
+          reviveCoinCost: 40,
+          startingLives: 3,
+          disabledLevels: [],
+        };
+
+        let state = cloneDefaults();
+        let activeTier = 'All';
+        let searchQuery = '';
+
+        function cloneDefaults() {
+          return { ...DEFAULTS, disabledLevels: [...DEFAULTS.disabledLevels] };
+        }
+
+        function getTier(levelId) {
+          if (levelId <= 5) return 'Tutorial';
+          if (levelId <= 25) return 'Easy';
+          if (levelId <= 55) return 'Normal';
+          if (levelId <= 85) return 'Hard';
+          return 'Expert';
+        }
+
+        function showBanner(msg, isError) {
+          const el = document.getElementById('statusBanner');
+          el.textContent = msg;
+          el.className = 'status-banner show ' + (isError ? 'err' : 'ok');
+        }
+
+        function validate() {
+          const errors = {};
+          if (!state.gameName || state.gameName.trim().length === 0) {
+            errors.gameName = 'Game name is required.';
+          }
+          if (!state.configVersion || state.configVersion.trim().length === 0) {
+            errors.configVersion = 'Config version is required (e.g. 1.0.0).';
+          }
+          if (!Number.isInteger(state.interstitialEvery) || state.interstitialEvery < 1 || state.interstitialEvery > 20) {
+            errors.interstitialEvery = 'Must be a whole number between 1 and 20.';
+          }
+          if (!Number.isInteger(state.interstitialMinGapSec) || state.interstitialMinGapSec < 15 || state.interstitialMinGapSec > 600) {
+            errors.interstitialMinGapSec = 'Must be between 15 and 600 seconds.';
+          }
+          if (!Number.isInteger(state.firstInterstitialLevel) || state.firstInterstitialLevel < 1 || state.firstInterstitialLevel > 50) {
+            errors.firstInterstitialLevel = 'Must be between 1 and 50.';
+          }
+          if (!Number.isInteger(state.startingLives) || state.startingLives < 1 || state.startingLives > 5) {
+            errors.startingLives = 'Must be between 1 and 5 lives.';
+          }
+          if (!Number.isInteger(state.hintCoinCost) || state.hintCoinCost < 0 || state.hintCoinCost > 500) {
+            errors.hintCoinCost = 'Must be between 0 and 500.';
+          }
+          if (!Number.isInteger(state.undoCoinCost) || state.undoCoinCost < 0 || state.undoCoinCost > 500) {
+            errors.undoCoinCost = 'Must be between 0 and 500.';
+          }
+          if (!Number.isInteger(state.reviveCoinCost) || state.reviveCoinCost < 0 || state.reviveCoinCost > 500) {
+            errors.reviveCoinCost = 'Must be between 0 and 500.';
+          }
+
+          const fields = [
+            'gameName',
+            'configVersion',
+            'interstitialEvery',
+            'interstitialMinGapSec',
+            'firstInterstitialLevel',
+            'startingLives',
+            'hintCoinCost',
+            'undoCoinCost',
+            'reviveCoinCost',
+          ];
+          for (const f of fields) {
+            const errEl = document.getElementById('err-' + f);
+            if (errEl) errEl.textContent = errors[f] || '';
+          }
+
+          const isValid = Object.keys(errors).length === 0;
+          document.getElementById('downloadBtn').disabled = !isValid;
+          return isValid;
+        }
+
+        function syncInputsFromState() {
+          document.getElementById('gameName').value = state.gameName;
+          document.getElementById('configVersion').value = state.configVersion;
+          document.getElementById('adsEnabled').checked = state.adsEnabled;
+          document.getElementById('interstitialEvery').value = state.interstitialEvery;
+          document.getElementById('interstitialMinGapSec').value = state.interstitialMinGapSec;
+          document.getElementById('firstInterstitialLevel').value = state.firstInterstitialLevel;
+          document.getElementById('dailyChallengeEnabled').checked = state.dailyChallengeEnabled;
+          document.getElementById('startingLives').value = state.startingLives;
+          document.getElementById('hintCoinCost').value = state.hintCoinCost;
+          document.getElementById('undoCoinCost').value = state.undoCoinCost;
+          document.getElementById('reviveCoinCost').value = state.reviveCoinCost;
+        }
+
+        function renderOverviewAndPreview() {
+          validate();
+          const activeCount = state.totalLevels - state.disabledLevels.length;
+          document.getElementById('ovGameName').textContent = state.gameName || '—';
+          document.getElementById('ovConfigVersion').textContent = state.configVersion || '—';
+          document.getElementById('ovActiveLevels').textContent = activeCount + ' / ' + state.totalLevels;
+          document.getElementById('ovAdsStatus').textContent = state.adsEnabled ? 'Enabled' : 'Disabled';
+
+          const diffList = document.getElementById('diffList');
+          diffList.innerHTML = '';
+          const diffs = [];
+          for (const key of Object.keys(DEFAULTS)) {
+            const a = JSON.stringify(DEFAULTS[key]);
+            const b = JSON.stringify(state[key]);
+            if (a !== b) {
+              diffs.push(key + ': ' + a + ' → ' + b);
+            }
+          }
+          if (diffs.length === 0) {
+            const li = document.createElement('li');
+            li.textContent = 'Matches default configuration (no unsaved overrides).';
+            diffList.appendChild(li);
+          } else {
+            for (const d of diffs) {
+              const li = document.createElement('li');
+              li.textContent = d;
+              diffList.appendChild(li);
+            }
+          }
+
+          document.getElementById('jsonPreview').textContent = JSON.stringify(state, null, 2);
+        }
+
+        function renderLevels() {
+          const grid = document.getElementById('levelGrid');
+          grid.innerHTML = '';
+          const disabledSet = new Set(state.disabledLevels);
+          const q = searchQuery.trim();
+
+          for (let id = 1; id <= state.totalLevels; id++) {
+            const tier = getTier(id);
+            if (activeTier !== 'All' && tier !== activeTier) continue;
+            if (q && !String(id).includes(q)) continue;
+
+            const isDisabled = disabledSet.has(id);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'level-tile' + (isDisabled ? ' disabled-lvl' : '');
+            btn.setAttribute('aria-pressed', String(!isDisabled));
+            btn.innerHTML =
+              '<span class="lvl-num">#' + id + '</span>' +
+              '<span class="lvl-tier">' + tier + '</span>' +
+              '<span class="lvl-state">' + (isDisabled ? 'Disabled' : 'Enabled') + '</span>';
+
+            btn.addEventListener('click', function () {
+              const set = new Set(state.disabledLevels);
+              if (set.has(id)) {
+                set.delete(id);
+              } else {
+                set.add(id);
+              }
+              state.disabledLevels = Array.from(set).sort((a, b) => a - b);
+              renderLevels();
+              renderOverviewAndPreview();
+            });
+
+            grid.appendChild(btn);
+          }
+        }
+
+        function bindNumber(id, key) {
+          document.getElementById(id).addEventListener('input', function (e) {
+            state[key] = Number(e.target.value);
+            renderOverviewAndPreview();
+          });
+        }
+
+        document.getElementById('gameName').addEventListener('input', function (e) {
+          state.gameName = e.target.value.trim();
+          renderOverviewAndPreview();
+        });
+        document.getElementById('configVersion').addEventListener('input', function (e) {
+          state.configVersion = e.target.value.trim();
+          renderOverviewAndPreview();
+        });
+        document.getElementById('adsEnabled').addEventListener('change', function (e) {
+          state.adsEnabled = e.target.checked;
+          renderOverviewAndPreview();
+        });
+        document.getElementById('dailyChallengeEnabled').addEventListener('change', function (e) {
+          state.dailyChallengeEnabled = e.target.checked;
+          renderOverviewAndPreview();
+        });
+
+        bindNumber('interstitialEvery', 'interstitialEvery');
+        bindNumber('interstitialMinGapSec', 'interstitialMinGapSec');
+        bindNumber('firstInterstitialLevel', 'firstInterstitialLevel');
+        bindNumber('startingLives', 'startingLives');
+        bindNumber('hintCoinCost', 'hintCoinCost');
+        bindNumber('undoCoinCost', 'undoCoinCost');
+        bindNumber('reviveCoinCost', 'reviveCoinCost');
+
+        document.querySelectorAll('.filter-tab').forEach(function (tab) {
+          tab.addEventListener('click', function () {
+            document.querySelectorAll('.filter-tab').forEach(function (t) { t.classList.remove('active'); });
+            tab.classList.add('active');
+            activeTier = tab.getAttribute('data-tier') || 'All';
+            renderLevels();
+          });
+        });
+
+        document.getElementById('levelSearch').addEventListener('input', function (e) {
+          searchQuery = e.target.value || '';
+          renderLevels();
+        });
+
+        document.getElementById('restoreBtn').addEventListener('click', function () {
+          state = cloneDefaults();
+          syncInputsFromState();
+          renderLevels();
+          renderOverviewAndPreview();
+          showBanner('Defaults restored.', false);
+        });
+
+        document.getElementById('previewBtn').addEventListener('click', function () {
+          renderOverviewAndPreview();
+          document.getElementById('previewSection').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        document.getElementById('downloadBtn').addEventListener('click', function () {
+          if (!validate()) {
+            showBanner('Fix validation errors before downloading config.json.', true);
+            return;
+          }
+          const blob = new Blob([JSON.stringify(state, null, 2) + '\n'], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'config.json';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showBanner('Downloaded config.json. Upload and commit it in your GitHub website repository.', false);
+        });
+
+        document.getElementById('importFile').addEventListener('change', function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function () {
+            try {
+              const parsed = JSON.parse(String(reader.result));
+              state = {
+                ...cloneDefaults(),
+                ...parsed,
+                totalLevels: 100,
+                disabledLevels: Array.isArray(parsed.disabledLevels)
+                  ? parsed.disabledLevels.filter((n) => Number.isInteger(n) && n >= 1 && n <= 100)
+                  : [],
+              };
+              syncInputsFromState();
+              renderLevels();
+              renderOverviewAndPreview();
+              showBanner('Imported ' + file.name + ' successfully.', false);
+            } catch (err) {
+              showBanner('Could not parse JSON file. Please select a valid config.json.', true);
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        // Initial render (also attempts optional same-origin load of ./config.json if available)
+        syncInputsFromState();
+        renderLevels();
+        renderOverviewAndPreview();
+      })();
+    </script>
+  </body>
+</html>

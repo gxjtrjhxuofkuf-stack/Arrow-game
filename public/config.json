@@ -1,0 +1,15 @@
+{
+  "gameName": "Arrow Escape",
+  "configVersion": "1.0.0",
+  "totalLevels": 100,
+  "adsEnabled": true,
+  "interstitialEvery": 3,
+  "interstitialMinGapSec": 90,
+  "firstInterstitialLevel": 3,
+  "dailyChallengeEnabled": true,
+  "hintCoinCost": 25,
+  "undoCoinCost": 15,
+  "reviveCoinCost": 40,
+  "startingLives": 3,
+  "disabledLevels": []
+}
