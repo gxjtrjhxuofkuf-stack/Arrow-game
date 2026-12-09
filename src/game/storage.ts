@@ -10,7 +10,7 @@ export function createDefaultSave(): GameSave {
     coins: COIN_SETTINGS.startingCoins,
     settings: {
       sound: true,
-      music: false,
+      music: true,
       haptics: true,
     },
     dailyCompletedDates: [],
